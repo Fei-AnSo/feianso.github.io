@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Age, Power & Intergenerational Inequality</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0d0f;
+  --surface: #141418;
+  --border: #2a2a32;
+  --text: #e8e4dc;
+  --muted: #6b6870;
+  --age: #e8a020;
+  --power: #4a9eff;
+  --climate: #3ecf6a;
+  --danger: #e84040;
+  --highlight: #1e1e26;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 300;
+  overflow-x: hidden;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed; top:0; left:0; right:0; z-index:200;
+  display: flex; justify-content:space-between; align-items:center;
+  padding: .9rem 3rem;
+  background: rgba(13,13,15,.92);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+}
+
+.nav-logo {
+  font-family: 'DM Mono', monospace;
+  font-size: .6rem; letter-spacing:.25em; text-transform:uppercase;
+  color: var(--muted);
+}
+
+.nav-pills { display:flex; gap:.4rem; }
+
+.nav-pill {
+  font-family: 'DM Mono', monospace;
+  font-size: .55rem; letter-spacing:.1em; text-transform:uppercase;
+  padding: .3rem .7rem;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  cursor: pointer;
+  color: var(--muted);
+  transition: all .2s;
+  background: transparent;
+}
+
+.nav-pill:hover, .nav-pill.active {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+
+/* ── SLIDES ── */
+.slide {
+  min-height: 100vh;
+  padding: 7rem 4rem 5rem;
+  display: flex; flex-direction:column; justify-content:center;
+  border-bottom: 1px solid var(--border);
+  opacity: 0; transform: translateY(24px);
+  transition: opacity .6s ease, transform .6s ease;
+}
+.slide.visible { opacity:1; transform:translateY(0); }
+
+.slide-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: .58rem; letter-spacing:.25em; text-transform:uppercase;
+  margin-bottom: 1.2rem;
+  display: flex; align-items:center; gap:.6rem;
+}
+.slide-tag::before { content:''; display:inline-block; width:1.2rem; height:1px; }
+.slide-tag.age { color:var(--age); }
+.slide-tag.age::before { background:var(--age); }
+.slide-tag.power { color:var(--power); }
+.slide-tag.power::before { background:var(--power); }
+.slide-tag.climate { color:var(--climate); }
+.slide-tag.climate::before { background:var(--climate); }
+.slide-tag.neutral { color:var(--muted); }
+.slide-tag.neutral::before { background:var(--muted); }
+
+.slide-title {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(2.4rem,5.5vw,5rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -.02em;
+  margin-bottom: 2.5rem;
+}
+
+.slide-title .acc-age { color: var(--age); font-style:italic; }
+.slide-title .acc-power { color: var(--power); font-style:italic; }
+.slide-title .acc-climate { color: var(--climate); font-style:italic; }
+
+p {
+  font-size: .95rem; line-height:1.85; color: #b0acaa;
+  margin-bottom: 1rem; max-width: 680px;
+}
+
+.two-col { display:grid; grid-template-columns:1fr 1fr; gap:3rem; max-width:1100px; }
+.three-col { display:grid; grid-template-columns:1fr 1fr 1fr; gap:2rem; max-width:1100px; }
+
+.col-head {
+  font-family: 'DM Mono', monospace;
+  font-size: .58rem; letter-spacing:.2em; text-transform:uppercase;
+  color: var(--muted); border-bottom:1px solid var(--border);
+  padding-bottom: .5rem; margin-bottom:1.2rem;
+}
+
+/* ── COVER ── */
+#cover {
+  background: var(--bg);
+  position: relative; overflow:hidden;
+  justify-content: flex-end;
+  padding-bottom: 6rem;
+}
+
+.cover-grid-bg {
+  position: absolute; inset:0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 60px 60px;
+  opacity: .35;
+}
+
+.cover-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(120px);
+  pointer-events: none;
+}
+
+.glow-age  { width:500px; height:500px; background:var(--age);   opacity:.06; top:-100px; left:-100px; }
+.glow-power{ width:500px; height:500px; background:var(--power);  opacity:.06; top:0; right:-100px; }
+
+.cover-super {
+  font-family: 'DM Mono', monospace;
+  font-size: .6rem; letter-spacing:.3em; text-transform:uppercase;
+  color: var(--muted); margin-bottom:2rem;
+  position: relative; z-index:1;
+}
+
+.cover-title-main {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(3.5rem,9vw,8.5rem);
+  font-weight: 400; line-height:.95;
+  letter-spacing: -.03em;
+  position: relative; z-index:1;
+  margin-bottom: .5rem;
+}
+
+.cover-title-main .l1 { color: var(--age); display:block; }
+.cover-title-main .l2 { color: var(--power); display:block; font-style:italic; }
+
+.cover-sub {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(1rem,2.5vw,1.6rem);
+  font-style: italic; color: var(--muted);
+  margin-bottom: 3.5rem;
+  position: relative; z-index:1;
+}
+
+.cover-meta-bar {
+  display: flex; gap:0;
+  border: 1px solid var(--border);
+  max-width: 780px;
+  position: relative; z-index:1;
+}
+
+.cover-meta-item {
+  flex:1; padding:1.2rem 1.5rem;
+  border-right: 1px solid var(--border);
+}
+.cover-meta-item:last-child { border-right:none; }
+
+.cmi-label {
+  font-family:'DM Mono',monospace;
+  font-size:.52rem; letter-spacing:.18em; text-transform:uppercase;
+  color:var(--muted); margin-bottom:.4rem;
+}
+.cmi-value { font-size:.88rem; color:var(--text); line-height:1.5; }
+
+/* ── ARGUMENT CHAIN (slide 2) ── */
+.chain {
+  display: flex; align-items:stretch;
+  gap:0; max-width:1100px; margin-top:.5rem;
+}
+
+.chain-node {
+  flex:1; padding:1.8rem 1.5rem;
+  border:1px solid var(--border);
+  margin-right: -1px;
+  position: relative;
+  transition: background .2s;
+}
+.chain-node:hover { background: var(--highlight); z-index:1; }
+
+.chain-num {
+  font-family:'DM Mono',monospace;
+  font-size:2.5rem; font-weight:500;
+  line-height:1; margin-bottom:.8rem;
+  opacity: .2;
+}
+
+.chain-label {
+  font-family:'DM Mono',monospace;
+  font-size:.6rem; letter-spacing:.15em; text-transform:uppercase;
+  margin-bottom:.6rem;
+}
+
+.chain-body { font-size:.84rem; line-height:1.75; color:#8a8682; }
+
+.chain-arrow {
+  display:flex; align-items:center; justify-content:center;
+  padding:0 .2rem; color:var(--border); font-size:1.2rem;
+  flex-shrink:0; align-self:center;
+}
+
+/* ── AGE DATA SLIDE ── */
+.stat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.5rem; max-width:1100px; margin-bottom:2rem; }
+
+.stat-card {
+  padding:2rem 1.5rem;
+  border:1px solid var(--border);
+  position:relative; overflow:hidden;
+}
+
+.stat-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:2px;
+}
+.stat-card.age::before { background:var(--age); }
+.stat-card.power::before { background:var(--power); }
+.stat-card.climate::before { background:var(--climate); }
+.stat-card.danger::before { background:var(--danger); }
+
+.stat-num {
+  font-family:'DM Serif Display',serif;
+  font-size:3.5rem; line-height:1;
+  margin-bottom:.5rem;
+}
+.stat-num.age { color:var(--age); }
+.stat-num.power { color:var(--power); }
+.stat-num.climate { color:var(--climate); }
+.stat-num.danger { color:var(--danger); }
+
+.stat-label {
+  font-family:'DM Mono',monospace;
+  font-size:.6rem; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--muted); line-height:1.6;
+}
+
+/* ── VOTE WEIGHT BAR ── */
+.vote-bars { max-width:900px; margin-top:1rem; }
+
+.vbar-row {
+  display:grid; grid-template-columns:130px 1fr 50px;
+  align-items:center; gap:1rem;
+  margin-bottom:.9rem;
+}
+
+.vbar-label {
+  font-family:'DM Mono',monospace;
+  font-size:.65rem; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--muted); text-align:right;
+}
+
+.vbar-track {
+  height:28px; background:var(--highlight);
+  border-radius:2px; overflow:hidden; position:relative;
+}
+
+.vbar-fill {
+  height:100%; border-radius:2px;
+  display:flex; align-items:center; padding-left:.6rem;
+  font-family:'DM Mono',monospace; font-size:.62rem; color:rgba(255,255,255,.7);
+  transition: width 1s ease;
+}
+
+.vbar-value {
+  font-family:'DM Mono',monospace;
+  font-size:.65rem; color:var(--muted);
+}
+
+/* ── POWER CONCEPT SLIDE ── */
+.lukes-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:0; max-width:1100px; border:1px solid var(--border); margin-top:1rem; }
+
+.lukes-dim {
+  padding:2rem 1.5rem;
+  border-right:1px solid var(--border);
+  position:relative;
+}
+.lukes-dim:last-child { border-right:none; }
+
+.lukes-dim::before {
+  content:attr(data-dim);
+  position:absolute; top:1.2rem; right:1.2rem;
+  font-family:'DM Serif Display',serif;
+  font-size:4rem; line-height:1;
+  color:var(--border); font-style:italic;
+}
+
+.lukes-num {
+  font-family:'DM Mono',monospace;
+  font-size:.58rem; letter-spacing:.2em; text-transform:uppercase;
+  color:var(--power); margin-bottom:.6rem;
+}
+
+.lukes-name {
+  font-family:'DM Serif Display',serif;
+  font-size:1.3rem; margin-bottom:.6rem; line-height:1.2;
+}
+
+.lukes-body { font-size:.83rem; line-height:1.75; color:#8a8682; }
+.lukes-example { font-size:.78rem; color:var(--power); margin-top:.8rem; font-style:italic; line-height:1.6; }
+
+/* ── TIMELINE SLIDE ── */
+.timeline { max-width:1000px; margin-top:1rem; position:relative; }
+
+.timeline::before {
+  content:''; position:absolute; left:160px; top:0; bottom:0;
+  width:1px; background:var(--border);
+}
+
+.tl-row {
+  display:grid; grid-template-columns:150px 1fr;
+  gap:2rem; margin-bottom:0; padding:1.5rem 0;
+  border-bottom:1px solid var(--border);
+  position:relative;
+}
+
+.tl-row:last-child { border-bottom:none; }
+
+.tl-row::before {
+  content:''; position:absolute; left:153px; top:50%;
+  transform:translateY(-50%);
+  width:14px; height:14px; border-radius:50%;
+  border:2px solid var(--bg);
+  z-index:1;
+}
+
+.tl-row.past::before { background:var(--muted); }
+.tl-row.now::before  { background:var(--age); box-shadow:0 0 12px var(--age); }
+.tl-row.future::before { background:var(--climate); }
+.tl-row.far::before { background:var(--border); border:1px dashed var(--muted); }
+
+.tl-year {
+  font-family:'DM Serif Display',serif;
+  font-size:1.4rem; text-align:right; padding-right:1rem;
+  line-height:1.2;
+}
+.tl-row.past .tl-year { color:var(--muted); }
+.tl-row.now .tl-year  { color:var(--age); }
+.tl-row.future .tl-year { color:var(--climate); }
+.tl-row.far .tl-year  { color:var(--border); }
+
+.tl-content { padding-left:1rem; }
+.tl-head { font-size:.95rem; font-weight:500; margin-bottom:.3rem; line-height:1.4; }
+.tl-body { font-size:.82rem; line-height:1.7; color:#8a8682; }
+.tl-tag {
+  display:inline-block; margin-top:.4rem;
+  font-family:'DM Mono',monospace; font-size:.55rem; letter-spacing:.1em; text-transform:uppercase;
+  padding:.2rem .6rem; border-radius:2px;
+}
+.tl-tag.voters { background:rgba(232,160,32,.12); color:var(--age); }
+.tl-tag.unborn { background:rgba(62,207,106,.12); color:var(--climate); }
+.tl-tag.novoice { background:rgba(232,64,64,.12); color:var(--danger); }
+
+/* ── OPERATIONALISATION TABLE ── */
+.op-table { width:100%; border-collapse:collapse; max-width:1050px; margin-top:1rem; }
+.op-table th {
+  font-family:'DM Mono',monospace; font-size:.58rem; letter-spacing:.15em; text-transform:uppercase;
+  color:var(--muted); border-bottom:1px solid var(--border); padding:.75rem 1rem; text-align:left;
+}
+.op-table td { padding:.9rem 1rem; border-bottom:1px solid var(--border); font-size:.87rem; line-height:1.5; vertical-align:top; color:#b0acaa; }
+.op-table tr:hover td { background:var(--highlight); }
+
+.pill {
+  display:inline-block; font-family:'DM Mono',monospace;
+  font-size:.52rem; letter-spacing:.1em; text-transform:uppercase;
+  padding:.2rem .55rem; border-radius:99px; border:1px solid;
+}
+.pill-easy   { color:var(--climate); border-color:var(--climate); }
+.pill-medium { color:var(--age); border-color:var(--age); }
+.pill-hard   { color:var(--danger); border-color:var(--danger); }
+
+/* ── PULL QUOTE ── */
+.pull {
+  border-left:3px solid;
+  padding:1.2rem 1.8rem;
+  margin:1.5rem 0; max-width:750px;
+}
+.pull.age   { border-color:var(--age);   background:rgba(232,160,32,.05); }
+.pull.power { border-color:var(--power); background:rgba(74,158,255,.05); }
+.pull.climate{border-color:var(--climate);background:rgba(62,207,106,.05); }
+
+.pull p {
+  font-family:'DM Serif Display',serif;
+  font-size:1.1rem; font-style:italic; color:var(--text);
+  margin:0; line-height:1.6; max-width:none;
+}
+.pull cite {
+  display:block; font-family:'DM Mono',monospace;
+  font-size:.58rem; letter-spacing:.1em; color:var(--muted);
+  margin-top:.75rem; font-style:normal;
+}
+
+/* ── CLOSING ── */
+#slide-closing {
+  background: var(--surface);
+  position:relative; overflow:hidden;
+}
+
+.closing-title {
+  font-family:'DM Serif Display',serif;
+  font-size:clamp(2.5rem,6vw,5.5rem);
+  line-height:1; letter-spacing:-.02em;
+  margin-bottom:2rem;
+}
+
+.closing-grid { display:grid; grid-template-columns:1fr 1fr; gap:3rem; max-width:940px; margin-top:2.5rem; padding-top:2rem; border-top:1px solid var(--border); }
+.closing-block-label { font-family:'DM Mono',monospace; font-size:.58rem; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); margin-bottom:1rem; padding-bottom:.5rem; border-bottom:1px solid var(--border); }
+.closing-ref { font-size:.8rem; line-height:1.85; color:var(--muted); }
+.closing-ref strong { color:#c0bcb8; font-weight:500; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width:3px; }
+::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--border); }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-logo">Workshop · Inequality · 2025</span>
+  <div class="nav-pills" id="navPills"></div>
+</nav>
+
+<!-- ══════════════════════════════════════
+     COVER
+══════════════════════════════════════ -->
+<section class="slide" id="cover" data-label="Intro">
+  <div class="cover-grid-bg"></div>
+  <div class="cover-glow glow-age"></div>
+  <div class="cover-glow glow-power"></div>
+
+  <div class="cover-super">Workshop Presentation on Inequality — Two Factors</div>
+
+  <div class="cover-title-main">
+    <span class="l1">Age</span>
+    <span class="l2">&amp; Power</span>
+  </div>
+  <div class="cover-sub">Intergenerational Injustice in the Democratic Agenda</div>
+
+  <div class="cover-meta-bar">
+    <div class="cover-meta-item">
+      <div class="cmi-label">Argument</div>
+      <div class="cmi-value">Today's voters decide tomorrow's climate</div>
+    </div>
+    <div class="cover-meta-item">
+      <div class="cmi-label">Framework</div>
+      <div class="cmi-value">Midgley · Lukes · Comparative Politics</div>
+    </div>
+    <div class="cover-meta-item">
+      <div class="cmi-label">Case</div>
+      <div class="cmi-value">Climate policy &amp; the unborn electorate</div>
+    </div>
+    <div class="cover-meta-item">
+      <div class="cmi-label">Structure</div>
+      <div class="cmi-value">Age → Power → Climate → Evaluation</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     ARGUMENT CHAIN
+══════════════════════════════════════ -->
+<section class="slide" id="slide-chain" data-label="Argument">
+  <div class="slide-tag neutral">The Core Argument</div>
+  <h2 class="slide-title">One Chain,<br>Three Links</h2>
+
+  <p>Age and power are not two separate factors — they form a single causal chain that systematically disadvantages future generations. Following Midgley (2020): this is not merely a difference but an evaluative construction that legitimises present preferences at the expense of those who cannot vote.</p>
+
+  <div class="chain">
+    <div class="chain-node">
+      <div class="chain-num" style="color:var(--age)">01</div>
+      <div class="chain-label" style="color:var(--age)">Age</div>
+      <div class="chain-body">The age structure of the electorate determines who votes. In ageing democracies, older citizens are numerically dominant and turn out at higher rates — giving their preferences disproportionate electoral weight.</div>
+    </div>
+    <div class="chain-arrow">→</div>
+    <div class="chain-node">
+      <div class="chain-num" style="color:var(--power)">02</div>
+      <div class="chain-label" style="color:var(--power)">Power</div>
+      <div class="chain-body">Electoral weight translates into policy influence. Parties respond to voter age profiles. Short-term electoral cycles structurally incentivise policies with immediate payoffs — and discount long-term costs.</div>
+    </div>
+    <div class="chain-arrow">→</div>
+    <div class="chain-node">
+      <div class="chain-num" style="color:var(--climate)">03</div>
+      <div class="chain-label" style="color:var(--climate)">Climate</div>
+      <div class="chain-body">Climate policy requires sustained commitment over decades. But its costs fall on today's voters while its benefits accrue to future generations — who have no vote. The result: systematic underinvestment.</div>
+    </div>
+    <div class="chain-arrow">→</div>
+    <div class="chain-node">
+      <div class="chain-num" style="color:var(--danger)">04</div>
+      <div class="chain-label" style="color:var(--danger)">Injustice</div>
+      <div class="chain-body">Those who bear the consequences of today's decisions — the young, the unborn — are structurally absent from the decision-making process. This is not accidental: it is built into democratic procedure itself.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     PART 1: AGE — CONCEPT
+══════════════════════════════════════ -->
+<section class="slide" id="slide-age-concept" data-label="Age: Concept">
+  <div class="slide-tag age">Part 1 — Age</div>
+  <h2 class="slide-title">Age as a<br><span class="acc-age">Political Resource</span></h2>
+
+  <div class="two-col">
+    <div>
+      <div class="col-head">Conceptual Clarification</div>
+      <p>Age is typically treated as a demographic attribute — a number. But in political analysis, age functions as a <strong style="color:var(--text)">structural position</strong>: it determines access to the franchise, shapes the time horizon over which individuals experience policy consequences, and clusters into cohorts with systematically different interests.</p>
+      <p>Following Midgley (2020), the key evaluative question is: which age groups' preferences are treated as politically legitimate, and whose are systematically discounted? The answer is embedded in the architecture of democratic institutions themselves.</p>
+      <p>The concept of <strong style="color:var(--text)">gerontocratic bias</strong> describes how ageing electorates — even without any deliberate discrimination — produce policy environments that over-represent present consumption and under-represent future investment.</p>
+    </div>
+    <div>
+      <div class="col-head">Three Dimensions of Age Inequality</div>
+      <div style="display:flex; flex-direction:column; gap:1rem; margin-top:.2rem">
+        <div style="padding:1.2rem 1.5rem; border:1px solid var(--border); border-left:3px solid var(--age)">
+          <div style="font-family:'DM Mono',monospace; font-size:.58rem; letter-spacing:.15em; text-transform:uppercase; color:var(--age); margin-bottom:.4rem">Franchise threshold</div>
+          <div style="font-size:.84rem; line-height:1.7; color:#8a8682">Under-18s are formally excluded from voting despite being the primary bearers of long-term policy consequences. In Germany: approx. 14 million people under 18 have no direct electoral voice.</div>
+        </div>
+        <div style="padding:1.2rem 1.5rem; border:1px solid var(--border); border-left:3px solid var(--age)">
+          <div style="font-family:'DM Mono',monospace; font-size:.58rem; letter-spacing:.15em; text-transform:uppercase; color:var(--age); margin-bottom:.4rem">Differential turnout</div>
+          <div style="font-size:.84rem; line-height:1.7; color:#8a8682">Even among those formally enfranchised, turnout rises steeply with age. Younger voters participate less, further diluting their electoral weight relative to their share of the population.</div>
+        </div>
+        <div style="padding:1.2rem 1.5rem; border:1px solid var(--border); border-left:3px solid var(--age)">
+          <div style="font-family:'DM Mono',monospace; font-size:.58rem; letter-spacing:.15em; text-transform:uppercase; color:var(--age); margin-bottom:.4rem">Temporal interest divergence</div>
+          <div style="font-size:.84rem; line-height:1.7; color:#8a8682">A 70-year-old voter and a 20-year-old voter face the same ballot but radically different time horizons. Policies maturing in 30 years are rationally more salient to the latter — but the former carries more electoral weight.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     AGE — DATA
+══════════════════════════════════════ -->
+<section class="slide" id="slide-age-data" data-label="Age: Data">
+  <div class="slide-tag age">Part 1 — Age · Operationalisation</div>
+  <h2 class="slide-title">The <span class="acc-age">Grey Vote</span><br>in Numbers</h2>
+
+  <div class="stat-grid">
+    <div class="stat-card age">
+      <div class="stat-num age">52</div>
+      <div class="stat-label">Median age of eligible voters<br>in Germany, 2021 Bundestagswahl<br><span style="color:var(--border)">──</span> Federal Returning Officer</div>
+    </div>
+    <div class="stat-card age">
+      <div class="stat-num age">36%</div>
+      <div class="stat-label">Share of electorate aged 60+<br>in Germany, 2021<br><span style="color:var(--border)">──</span> Statistisches Bundesamt</div>
+    </div>
+    <div class="stat-card power">
+      <div class="stat-num power">+15pp</div>
+      <div class="stat-label">Turnout gap: 60+ vs 18–24<br>in Germany, 2021<br><span style="color:var(--border)">──</span> infratest dimap</div>
+    </div>
+  </div>
+
+  <div class="col-head" style="max-width:900px; margin-bottom:1rem">Voter turnout by age group — Germany 2021 Bundestagswahl</div>
+  <div class="vote-bars" id="voteBars">
+    <div class="vbar-row">
+      <div class="vbar-label">18–24</div>
+      <div class="vbar-track">
+        <div class="vbar-fill" style="width:0%; background:var(--age); opacity:.55" data-target="60">60%</div>
+      </div>
+      <div class="vbar-value">60%</div>
+    </div>
+    <div class="vbar-row">
+      <div class="vbar-label">25–34</div>
+      <div class="vbar-track">
+        <div class="vbar-fill" style="width:0%; background:var(--age); opacity:.65" data-target="67">67%</div>
+      </div>
+      <div class="vbar-value">67%</div>
+    </div>
+    <div class="vbar-row">
+      <div class="vbar-label">35–44</div>
+      <div class="vbar-track">
+        <div class="vbar-fill" style="width:0%; background:var(--age); opacity:.75" data-target="73">73%</div>
+      </div>
+      <div class="vbar-value">73%</div>
+    </div>
+    <div class="vbar-row">
+      <div class="vbar-label">45–59</div>
+      <div class="vbar-track">
+        <div class="vbar-fill" style="width:0%; background:var(--age); opacity:.85" data-target="78">78%</div>
+      </div>
+      <div class="vbar-value">78%</div>
+    </div>
+    <div class="vbar-row">
+      <div class="vbar-label">60+</div>
+      <div class="vbar-track">
+        <div class="vbar-fill" style="width:0%; background:var(--age)" data-target="75">75%</div>
+      </div>
+      <div class="vbar-value">75%</div>
+    </div>
+    <div class="vbar-row" style="margin-top:.5rem; border-top:1px solid var(--border); padding-top:.9rem">
+      <div class="vbar-label" style="color:var(--danger)">Under 18</div>
+      <div class="vbar-track" style="background:rgba(232,64,64,.08)">
+        <div class="vbar-fill" style="width:100%; background:transparent; color:var(--danger); font-size:.6rem">NO FRANCHISE · ~14 MILLION PEOPLE</div>
+      </div>
+      <div class="vbar-value" style="color:var(--danger)">0%</div>
+    </div>
+  </div>
+
+  <div class="pull age" style="margin-top:1.5rem">
+    <p>Age is not just a demographic fact — it is a political resource. Its unequal distribution across the electorate produces a systematic bias in whose future is being decided.</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     PART 2: POWER — CONCEPT
+══════════════════════════════════════ -->
+<section class="slide" id="slide-power-concept" data-label="Power: Concept">
+  <div class="slide-tag power">Part 2 — Power</div>
+  <h2 class="slide-title">The Ability to<br><span class="acc-power">Exercise Power</span></h2>
+
+  <p>The ability to exercise power is the hardest of all inequality factors to operationalise — because the most consequential forms of power are those that are least visible. Following Lukes (1974), power operates across three dimensions, only the first of which is directly measurable.</p>
+
+  <div class="lukes-grid">
+    <div class="lukes-dim" data-dim="I">
+      <div class="lukes-num">First Dimension</div>
+      <div class="lukes-name">Visible Decision-Making</div>
+      <div class="lukes-body">Who wins in observable conflicts? Who votes, who holds office, whose bill passes? This dimension is tractable: we can count seats, measure vote shares, track legislative outcomes.</div>
+      <div class="lukes-example">→ Older voters elect older representatives who pass pension-friendly budgets.</div>
+    </div>
+    <div class="lukes-dim" data-dim="II">
+      <div class="lukes-num">Second Dimension</div>
+      <div class="lukes-name">Agenda-Setting</div>
+      <div class="lukes-body">Who controls which issues reach the table? Power here lies in keeping certain questions off the agenda — non-decisions are as consequential as decisions, but much harder to observe.</div>
+      <div class="lukes-example">→ Long-term climate costs are systematically deferred; short-term energy prices dominate electoral cycles.</div>
+    </div>
+    <div class="lukes-dim" data-dim="III">
+      <div class="lukes-num">Third Dimension</div>
+      <div class="lukes-name">Preference Shaping</div>
+      <div class="lukes-body">The most insidious form: shaping what people <em>want</em>. If future generations cannot participate, their interests are not merely excluded — they are never articulated in the first place.</div>
+      <div class="lukes-example">→ The unborn have no preferences that can be registered. Their voice is structurally absent — not suppressed, but never constituted.</div>
+    </div>
+  </div>
+
+  <div class="pull power" style="margin-top:2rem">
+    <p>The inability of future generations to exercise power is not a failure of democracy — it is a structural feature of it. The question is whether we evaluate this feature as acceptable.</p>
+    <cite>After Lukes, Power: A Radical View (1974) · Connected to Midgley's evaluative framing of inequality</cite>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     POWER — OPERATIONALISATION
+══════════════════════════════════════ -->
+<section class="slide" id="slide-power-op" data-label="Power: Measurement">
+  <div class="slide-tag power">Part 2 — Power · Operationalisation</div>
+  <h2 class="slide-title">Measuring What<br><span class="acc-power">Cannot Be Seen</span></h2>
+
+  <p style="margin-bottom:1.5rem">Power over future generations is especially difficult to operationalise because those who are most affected — the unborn — produce no data. Measurement must therefore be indirect, relying on proxies for the gap between present preferences and future consequences.</p>
+
+  <table class="op-table">
+    <thead>
+      <tr>
+        <th>Dimension of Power</th>
+        <th>Indicator / Method</th>
+        <th>Tractability</th>
+        <th>Limitation</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong style="color:var(--text)">1st dim.</strong> — Who holds office</td>
+        <td>Average age of parliamentarians; party age profiles; voter age by party (exit polls)</td>
+        <td><span class="pill pill-easy">Tractable</span></td>
+        <td>Describes representation, not influence over specific policy domains</td>
+      </tr>
+      <tr>
+        <td><strong style="color:var(--text)">1st dim.</strong> — Electoral weight by age</td>
+        <td>Turnout-weighted vote shares; "effective electorate" age distribution</td>
+        <td><span class="pill pill-easy">Tractable</span></td>
+        <td>Assumes one vote = one unit of influence; ignores lobbying, media</td>
+      </tr>
+      <tr>
+        <td><strong style="color:var(--text)">2nd dim.</strong> — Policy time horizon</td>
+        <td>Average policy planning horizon in party manifestos; budget projection length</td>
+        <td><span class="pill pill-medium">Moderate</span></td>
+        <td>Content analysis is resource-intensive; "horizon" is a constructed category</td>
+      </tr>
+      <tr>
+        <td><strong style="color:var(--text)">2nd dim.</strong> — Agenda exclusion</td>
+        <td>Media coverage of long-term vs short-term issues; parliamentary question analysis</td>
+        <td><span class="pill pill-medium">Moderate</span></td>
+        <td>Non-decisions are definitionally hard to observe; selection effects</td>
+      </tr>
+      <tr>
+        <td><strong style="color:var(--text)">3rd dim.</strong> — Preference of the unborn</td>
+        <td>Proxy: stated preferences of young voters; intergenerational equity surveys</td>
+        <td><span class="pill pill-hard">Very Difficult</span></td>
+        <td>Any proxy involves imputing preferences that do not yet exist</td>
+      </tr>
+      <tr>
+        <td><strong style="color:var(--text)">3rd dim.</strong> — Structural absence</td>
+        <td>Institutional analysis: existence/design of Future Generations commissioners</td>
+        <td><span class="pill pill-medium">Moderate</span></td>
+        <td>Institutional presence ≠ actual influence; capture risk</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ══════════════════════════════════════
+     CLIMATE TIMELINE
+══════════════════════════════════════ -->
+<section class="slide" id="slide-climate" data-label="Climate Case">
+  <div class="slide-tag climate">Part 3 — The Climate Case</div>
+  <h2 class="slide-title">Who Decides,<br>Who <span class="acc-climate">Bears the Cost</span></h2>
+
+  <p style="margin-bottom:2rem">The climate case makes the temporal mismatch between democratic decision-making and policy consequences concrete. The voters who determine climate policy today will, in most cases, not be alive to experience its consequences.</p>
+
+  <div class="timeline">
+    <div class="tl-row past">
+      <div class="tl-year">1992</div>
+      <div class="tl-content">
+        <div class="tl-head">Rio Earth Summit — first global climate commitments</div>
+        <div class="tl-body">Median voter born ca. 1940. Today's 20–30 year olds are not yet born or in primary school. They have no voice in the commitments made.</div>
+        <span class="tl-tag novoice">Today's youth: no voice</span>
+      </div>
+    </div>
+    <div class="tl-row now">
+      <div class="tl-year">2025</div>
+      <div class="tl-content">
+        <div class="tl-head">Current policy window — NDC revision cycles, EU ETS reform</div>
+        <div class="tl-body">Median eligible voter: ~52 years old. 36% of electorate is 60+. Under-18s (14 million in Germany) have no franchise. Fridays for Future: visible but electorally weightless.</div>
+        <span class="tl-tag voters">Decided by: median voter born ~1973</span>
+        <span class="tl-tag novoice" style="margin-left:.4rem">Excluded: ~14M under 18</span>
+      </div>
+    </div>
+    <div class="tl-row future">
+      <div class="tl-year">2050</div>
+      <div class="tl-content">
+        <div class="tl-head">EU net-zero target — the policy horizon</div>
+        <div class="tl-body">Today's median voter will be ~77. Today's 25-year-olds will be 50. Children born today will be 25 — their first decade of voting. Those born after 2030 will not yet be able to vote.</div>
+        <span class="tl-tag unborn">Bears the consequences: those not yet born</span>
+      </div>
+    </div>
+    <div class="tl-row far">
+      <div class="tl-year">2100</div>
+      <div class="tl-content">
+        <div class="tl-head">IPCC scenario horizon — full climate consequences</div>
+        <div class="tl-body">No one alive today will vote on the decisions whose consequences define this moment. The entire generation that bears the cost of current policy is structurally absent from its making.</div>
+        <span class="tl-tag novoice">Decided without: everyone alive in 2100</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     EVALUATION
+══════════════════════════════════════ -->
+<section class="slide" id="slide-eval" data-label="Evaluation">
+  <div class="slide-tag neutral">Part 4 — Evaluation of Attributes</div>
+  <h2 class="slide-title">Negation,<br>Discrimination,<br><span class="acc-power">Oppression</span></h2>
+
+  <p style="margin-bottom:2rem">Following Midgley (2020): inequality is not merely descriptive but evaluative. Age-based exclusion from power is not a neutral feature of democratic design — it involves the systematic negation and devaluation of certain groups' interests. Three levels:</p>
+
+  <div class="three-col">
+    <div style="border:1px solid var(--border); padding:2rem 1.5rem; border-top:3px solid var(--age)">
+      <div style="font-family:'DM Mono',monospace; font-size:.58rem; letter-spacing:.2em; text-transform:uppercase; color:var(--age); margin-bottom:.7rem">I — Negation</div>
+      <div style="font-family:'DM Serif Display',serif; font-size:1.2rem; margin-bottom:.8rem">Invisibility by Design</div>
+      <div style="font-size:.84rem; line-height:1.75; color:#8a8682">
+        Future generations do not appear in electoral statistics because they produce no votes. Their interests are not suppressed — they are structurally constituted as non-existent. Democratic institutions treat only present preferences as politically real. <strong style="color:#b0acaa">The franchise threshold at 18 is the most tangible institutional expression of this negation.</strong>
+      </div>
+    </div>
+    <div style="border:1px solid var(--border); padding:2rem 1.5rem; border-top:3px solid var(--power)">
+      <div style="font-family:'DM Mono',monospace; font-size:.58rem; letter-spacing:.2em; text-transform:uppercase; color:var(--power); margin-bottom:.7rem">II — Discrimination</div>
+      <div style="font-family:'DM Serif Display',serif; font-size:1.2rem; margin-bottom:.8rem">Electoral Cycle Bias</div>
+      <div style="font-size:.84rem; line-height:1.75; color:#8a8682">
+        The 4–5 year electoral cycle structurally discriminates against long-horizon policies. Parties rationally prioritise visible short-term payoffs over diffuse long-term benefits. This is not malice — it is a systematic feature of how democratic competition works under age-skewed electorates. <strong style="color:#b0acaa">Fridays for Future demonstrates the gap: enormous visibility, minimal electoral leverage.</strong>
+      </div>
+    </div>
+    <div style="border:1px solid var(--border); padding:2rem 1.5rem; border-top:3px solid var(--danger)">
+      <div style="font-family:'DM Mono',monospace; font-size:.58rem; letter-spacing:.2em; text-transform:uppercase; color:var(--danger); margin-bottom:.7rem">III — Oppression</div>
+      <div style="font-family:'DM Serif Display',serif; font-size:1.2rem; margin-bottom:.8rem">Temporal Expropriation</div>
+      <div style="font-size:.84rem; line-height:1.75; color:#8a8682">
+        Present generations consume environmental resources and generate carbon debt that is repaid by those who had no say in the borrowing. This is not a side effect of democracy — it is a form of structural oppression enabled by it. Lukes' third dimension: the preferences of the unborn cannot even be articulated, let alone represented. <strong style="color:#b0acaa">The democratic deficit is also a climate debt.</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="pull climate" style="margin-top:2rem">
+    <p>The question is not whether future generations have interests — they do. The question is whether a political system that systematically excludes them from representation can be considered just.</p>
+    <cite>After Gosseries (2008), Intergenerational Justice · Connected to Midgley's evaluative construction of inequality</cite>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     CLOSING
+══════════════════════════════════════ -->
+<section class="slide" id="slide-closing" data-label="Conclusion">
+  <div class="slide-tag neutral">Conclusion</div>
+  <h2 class="closing-title">
+    Democracy's<br>
+    <span style="color:var(--age)">Blind</span>
+    <span style="color:var(--power); font-style:italic"> Spot</span>
+  </h2>
+  <p style="max-width:600px">Age and power are not two separate factors of inequality — they are two faces of the same structural problem. Ageing democracies systematically over-represent present preferences and under-represent future consequences. Climate policy is where this problem becomes most consequential and most visible.</p>
+
+  <div class="closing-grid">
+    <div>
+      <div class="closing-block-label">Key Arguments</div>
+      <div class="closing-ref">
+        <strong>1. Age structures electoral power</strong><br>
+        Franchise thresholds and differential turnout produce an electorate whose age profile systematically diverges from the population that bears long-term policy consequences.<br><br>
+        <strong>2. Power over future generations is Lukes' third dimension</strong><br>
+        The most consequential power is the most invisible: not suppressing the preferences of future generations, but ensuring they are never constituted in the first place.<br><br>
+        <strong>3. Climate is the test case</strong><br>
+        The temporal mismatch between democratic decision-making (4-year cycles) and climate consequences (30–100 year horizons) is not a policy failure — it is a structural feature of representative democracy under age-skewed electorates.<br><br>
+        <strong>4. Midgley's evaluative frame</strong><br>
+        This is not merely a difference — it is an unjust one. The attributes of future generations (their interests, their vulnerability) are treated as politically non-existent. That is a form of negation, discrimination, and oppression.
+      </div>
+    </div>
+    <div>
+      <div class="closing-block-label">References</div>
+      <div class="closing-ref">
+        <strong>Midgley, J. (2020).</strong> Defining inequality. In <em>Inequality, Social Protection and Social Justice.</em> Edward Elgar.<br><br>
+        <strong>Midgley, J. (2022).</strong> Social Protection: Definitions, Terms and Meanings. In <em>Advanced Introduction to Social Protection.</em> Edward Elgar.<br><br>
+        <strong>Lukes, S. (1974).</strong> <em>Power: A Radical View.</em> Macmillan.<br><br>
+        <strong>Gosseries, A. (2008).</strong> Theories of intergenerational justice: a synopsis. <em>SAPIENS, 1(1).</em><br><br>
+        <strong>Federal Returning Officer (2021).</strong> <em>Strukturdaten zum Wahlkreis · Bundestagswahl 2021.</em><br><br>
+        <strong>infratest dimap (2021).</strong> <em>ARD-Wahlanalyse Bundestagswahl 2021.</em><br><br>
+        <strong>IPCC (2023).</strong> <em>Synthesis Report AR6.</em> Geneva.
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const navPills = document.getElementById('navPills');
+
+  slides.forEach((slide, i) => {
+    const pill = document.createElement('button');
+    pill.className = 'nav-pill' + (i === 0 ? ' active' : '');
+    pill.textContent = slide.dataset.label || `${i+1}`;
+    pill.addEventListener('click', () => slide.scrollIntoView({ behavior:'smooth' }));
+    navPills.appendChild(pill);
+  });
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        const idx = Array.from(slides).indexOf(entry.target);
+        document.querySelectorAll('.nav-pill').forEach((p, i) => p.classList.toggle('active', i === idx));
+
+        // Animate bars when age data slide becomes visible
+        if (entry.target.id === 'slide-age-data') {
+          document.querySelectorAll('.vbar-fill[data-target]').forEach(bar => {
+            const t = bar.dataset.target;
+            setTimeout(() => { bar.style.width = t + '%'; }, 200);
+          });
+        }
+      }
+    });
+  }, { threshold: 0.2 });
+
+  slides.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
